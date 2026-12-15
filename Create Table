@@ -1,0 +1,40 @@
+CREATE TABLE animals (
+  id SERIAL PRIMARY KEY,
+  name TEXT NOT NULL,
+  species TEXT NOT NULL,
+  intake_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  status TEXT NOT NULL DEFAULT 'AVAILABLE' CHECK (status IN ('AVAILABLE','ADOPTED','FOSTER')),
+  diet_supply_type TEXT            -- e.g. 'PRESCRIPTION_FOOD'; links an animal to supplies
+);
+CREATE UNIQUE INDEX animals_no_dupes ON animals (lower(name), lower(species), intake_date);
+
+CREATE TABLE supplies (
+  id SERIAL PRIMARY KEY,
+  supply_type TEXT NOT NULL UNIQUE,
+  qty INT NOT NULL CHECK (qty >= 0)     -- the database itself refuses negative stock
+);
+
+CREATE TABLE applications (
+  id SERIAL PRIMARY KEY,
+  animal_id INT NOT NULL REFERENCES animals(id),
+  applicant TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING','APPROVED','DENIED')),
+  submitted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  decided_by TEXT,
+  decided_at TIMESTAMPTZ,
+  decision_reason TEXT,
+  CHECK (status = 'PENDING' OR (decided_by IS NOT NULL AND decided_at IS NOT NULL AND decision_reason IS NOT NULL))
+);
+
+-- Append-only: who, when, what, and on what basis.
+CREATE TABLE audit_log (
+  id BIGSERIAL PRIMARY KEY,
+  at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  actor TEXT NOT NULL,
+  action TEXT NOT NULL,
+  entity TEXT NOT NULL,
+  entity_id INT,
+  basis TEXT NOT NULL
+);
+CREATE RULE audit_no_update AS ON UPDATE TO audit_log DO INSTEAD NOTHING;
+CREATE RULE audit_no_delete AS ON DELETE TO audit_log DO INSTEAD NOTHING;
