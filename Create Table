@@ -4,14 +4,14 @@ CREATE TABLE animals (
   species TEXT NOT NULL,
   intake_date DATE NOT NULL DEFAULT CURRENT_DATE,
   status TEXT NOT NULL DEFAULT 'AVAILABLE' CHECK (status IN ('AVAILABLE','ADOPTED','FOSTER')),
-  diet_supply_type TEXT            -- e.g. 'PRESCRIPTION_FOOD'; links an animal to supplies
+  diet_supply_type TEXT            
 );
 CREATE UNIQUE INDEX animals_no_dupes ON animals (lower(name), lower(species), intake_date);
 
 CREATE TABLE supplies (
   id SERIAL PRIMARY KEY,
   supply_type TEXT NOT NULL UNIQUE,
-  qty INT NOT NULL CHECK (qty >= 0)     -- the database itself refuses negative stock
+  qty INT NOT NULL CHECK (qty >= 0)    
 );
 
 CREATE TABLE applications (
@@ -26,7 +26,7 @@ CREATE TABLE applications (
   CHECK (status = 'PENDING' OR (decided_by IS NOT NULL AND decided_at IS NOT NULL AND decision_reason IS NOT NULL))
 );
 
--- Append-only: who, when, what, and on what basis.
+
 CREATE TABLE audit_log (
   id BIGSERIAL PRIMARY KEY,
   at TIMESTAMPTZ NOT NULL DEFAULT now(),
